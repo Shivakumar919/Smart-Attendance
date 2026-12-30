@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Html5Qrcode, type CameraDevice } from 'html5-qrcode';
+import {
+  Html5Qrcode,
+  Html5QrcodeSupportedFormats,
+  type CameraDevice,
+} from 'html5-qrcode';
 import { Camera, CameraOff, Video, AlertCircle } from 'lucide-react';
 import type {
   DepartmentIdentificationResult,
@@ -21,6 +25,18 @@ interface QRScannerProps {
 
 const READER_ELEMENT_ID = 'smartqr-reader';
 const SAME_QR_COOLDOWN_MS = 2500;
+const SUPPORTED_FORMATS = [
+  Html5QrcodeSupportedFormats.QR_CODE,
+  Html5QrcodeSupportedFormats.CODE_128,
+  Html5QrcodeSupportedFormats.CODE_39,
+  Html5QrcodeSupportedFormats.CODE_93,
+  Html5QrcodeSupportedFormats.CODABAR,
+  Html5QrcodeSupportedFormats.EAN_13,
+  Html5QrcodeSupportedFormats.EAN_8,
+  Html5QrcodeSupportedFormats.UPC_A,
+  Html5QrcodeSupportedFormats.UPC_E,
+  Html5QrcodeSupportedFormats.ITF,
+];
 
 export function QRScanner({
   isScanning,
@@ -90,7 +106,13 @@ export function QRScanner({
           await stopScanner();
         }
 
-        const html5QrCode = new Html5Qrcode(READER_ELEMENT_ID);
+        const html5QrCode = new Html5Qrcode(READER_ELEMENT_ID, {
+          formatsToSupport: SUPPORTED_FORMATS,
+          experimentalFeatures: {
+            useBarCodeDetectorIfSupported: true,
+          },
+          verbose: false,
+        });
         scannerRef.current = html5QrCode;
 
         const cameraConfig = targetCameraId
@@ -101,7 +123,7 @@ export function QRScanner({
           cameraConfig,
           {
             fps: 10,
-            qrbox: { width: 250, height: 250 },
+            qrbox: { width: 300, height: 160 },
           },
           (decodedText) => {
             const now = Date.now();
@@ -121,7 +143,7 @@ export function QRScanner({
         );
 
         onScanningChange(true);
-        setStatusText('Scanning for student ID QR codes...');
+        setStatusText('Scanning for student ID QR & barcodes...');
       } catch (err) {
         const message =
           err instanceof Error ? err.message : String(err ?? 'Unknown error');
